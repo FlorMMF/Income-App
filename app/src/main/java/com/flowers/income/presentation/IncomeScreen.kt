@@ -47,6 +47,8 @@ import androidx.compose.material.icons.rounded.Delete
 
 import androidx.compose.runtime.LaunchedEffect
 import com.flowers.income.model.ExpenseViewModel
+import com.flowers.income.model.GraphicState
+import com.flowers.income.model.GraphicsEvent
 
 
 @Composable
@@ -57,6 +59,8 @@ fun IncomesScreen(
     ViewModel: IncomeViewModel,
     modifier: Modifier = Modifier,
     expenseViewModel : ExpenseViewModel,
+    GraphicState: GraphicState,
+    onEventGraphic: (GraphicsEvent) -> Unit
 
 ) {
     val totalIncome = ViewModel.totalIncome.value
@@ -137,10 +141,14 @@ fun IncomesScreen(
         }
 
         items(state.incomes.size){index ->
+            val i = state.incomes.size - index
             IncomeItem(
                 state = state,
-                index = index,
-                onEvent = onEvent
+                index = i,
+                onEvent = onEvent,
+                graphicState = GraphicState,
+                onGraphicsEvent = onEventGraphic,
+                total = total
             )
         }
     }
@@ -173,7 +181,10 @@ fun IncomesScreen(
 fun IncomeItem(
     state: IncomeState,
     index: Int,
-    onEvent: (IncomesEvent) -> Unit
+    onEvent: (IncomesEvent) -> Unit,
+    graphicState : GraphicState,
+    onGraphicsEvent: (GraphicsEvent) -> Unit,
+    total: Double
 ){
     Row(
         modifier = Modifier
@@ -200,9 +211,19 @@ fun IncomeItem(
                 fontWeight = FontWeight.Bold
             )
         }
+        Column {
+            Text(
+                text = state.incomes[index].date.toString(),
+            )
+        }
+
         IconButton(
             onClick = {
                 onEvent(IncomesEvent.DeleteIncome(state.incomes[index]))
+                graphicState.graphics.forEach() { index ->
+                    val newQuantity = (index.percentage/100)*(total - state.quantity.value)
+                    onGraphicsEvent(GraphicsEvent.UpdateQuantity(index, newQuantity))
+                }
             }
         ) {
             Icon(
@@ -212,6 +233,8 @@ fun IncomeItem(
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
+
+
     }
 }
 
@@ -220,7 +243,10 @@ fun IncomeItem(
 fun addIncomeScreen (
     state: IncomeState,
     navController: NavController,
-    onEvent: (IncomesEvent) -> Unit
+    onEvent: (IncomesEvent) -> Unit,
+    graphicState : GraphicState,
+    onGraphicsEvent: (GraphicsEvent) -> Unit,
+    total: Double
 ){
     var quantityInput by remember { mutableStateOf("") }
     var valueAsDouble by remember { mutableStateOf<Double?>(null) } //valor de cantidad converitdo a double
@@ -284,6 +310,10 @@ fun addIncomeScreen (
                             description = state.description.value,
                             quantity = state.quantity.value
                         ))
+                        graphicState.graphics.forEach() { index ->
+                            val newQuantity = (index.percentage/100)*(total + state.quantity.value)
+                            onGraphicsEvent(GraphicsEvent.UpdateQuantity(index, newQuantity))
+                        }
                         navController.popBackStack()
                     } else {
                         isError = true

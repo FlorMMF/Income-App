@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -59,14 +62,14 @@ fun GraphicScreen(
     onEvent: (GraphicsEvent) -> Unit,
     viewModel: GraphicViewModel
 ) {
-
+    var isValid by remember { mutableStateOf(false) }
     Box(modifier = Modifier
         .fillMaxSize()
         .padding(12.dp)
         , contentAlignment = Alignment.TopCenter) {
         LazyColumn {
             item{
-                IncorrectPercentage(viewModel)
+                isValid =IncorrectPercentage(viewModel)
             }
 
             item {
@@ -81,7 +84,11 @@ fun GraphicScreen(
                             navController.navigate(Screen.editDistribution.route) {
                                 launchSingleTop = true
                             }
-                        }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RosaOscuro,
+                            contentColor = Color.White
+                        )
                     ) {
                         Text("Editar distribución")
                     }
@@ -92,12 +99,16 @@ fun GraphicScreen(
                 HorizontalDivider(thickness = 2.dp)
             }
 
-            items(state.graphics.size){index ->
+            items(state.graphics.size) { index ->
                 distributionItem(
                     state = state,
                     index = index
                 )
             }
+
+
+
+
 
 
         }
@@ -108,7 +119,7 @@ fun GraphicScreen(
 }
 
 @Composable
-fun IncorrectPercentage(viewModel: GraphicViewModel){
+fun IncorrectPercentage(viewModel: GraphicViewModel):Boolean{
     val totalPercentage = viewModel.totalPercentage.value
     LaunchedEffect(Unit) {
         viewModel.loadTotalPercentage()
@@ -153,17 +164,19 @@ fun IncorrectPercentage(viewModel: GraphicViewModel){
 
             }
         }
-        }
-
+    }
+    return (totalPercentage == 100.0)
 }
 
 
 @Composable
-fun editDistributionScreen(state: GraphicState,
-                           navController: NavController,
-                           onEvent: (GraphicsEvent) -> Unit,
-                           modifier: Modifier = Modifier,
-){
+fun editDistributionScreen(
+    state: GraphicState,
+    navController: NavController,
+    onEvent: (GraphicsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    total: Double
+) {
 
     LazyColumn(modifier = modifier
         .fillMaxSize()
@@ -171,7 +184,7 @@ fun editDistributionScreen(state: GraphicState,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         items(state.graphics.size) { index ->
-            typeItem(state, index, onEvent)
+            typeItem(state, index, onEvent, total)
         }
 
         item{
@@ -212,13 +225,14 @@ fun addTypeScreen(state: GraphicState,
     var isError by remember { mutableStateOf(false) }
     LazyColumn (modifier = modifier
         .fillMaxSize()
-        .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(25.dp)
     ){
         item {
             Text(
                 text = "Añadir tipo",
                 fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
             )
         }
 
@@ -313,7 +327,8 @@ fun addTypeScreen(state: GraphicState,
 fun typeItem(
     state: GraphicState,
     index: Int,
-    onEvent: (GraphicsEvent) -> Unit
+    onEvent: (GraphicsEvent) -> Unit,
+    total: Double
 ){
     Spacer(modifier = Modifier.height(8.dp))
     var editVisible by remember { mutableStateOf(false) }
@@ -362,39 +377,48 @@ fun typeItem(
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
-        editType(state, index, onEvent, editVisible)
+        editType(state, index, onEvent, editVisible, total)
     }
 
 }
+
 
 @Composable
 fun editType(
     state: GraphicState,
     index: Int,
     onEvent: (GraphicsEvent) -> Unit,
-    visible: Boolean
-){
+    visible: Boolean,
+    total: Double
+) {
 
-        var tipo by remember {mutableStateOf(state.graphics[index].type)}
-        if(visible){
+    var tipo by remember { mutableStateOf(state.graphics[index].type) }
+    var descripcion by remember { mutableStateOf(state.graphics[index].description) }
+    var porcentaje by remember { mutableStateOf(state.graphics[index].percentage.toString()) }
 
+    if (visible) {
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             TextField(
                 value = tipo,
-                onValueChange = {tipo = it },
+                onValueChange = { tipo = it },
                 label = { Text("Tipo") }
             )
-            IconButton(
-                onClick = {
-                    onEvent(GraphicsEvent.DeleteGraphic(state.graphics[index]))
-                }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Delete type",
-                    modifier = Modifier.size(35.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+
+            TextField(
+                value = descripcion,
+                onValueChange = { descripcion = it },
+                label = { Text("Descripcion") }
+            )
+
+            TextField(
+                value = porcentaje,
+                onValueChange = { porcentaje = it },
+                label = { Text("Porcentaje")}
+            )
 
             Box(
                 modifier = Modifier.fillMaxWidth()
@@ -402,6 +426,17 @@ fun editType(
                 FilledTonalButton(
                     onClick = {
                         onEvent(GraphicsEvent.SortGraphics)
+                        val number = porcentaje.toDoubleOrNull()
+                        if (number != null) {
+                            val quantity = ( number * total /100)
+                            onEvent(GraphicsEvent.UpdateType(
+                                graphics = state.graphics[index],
+                                newType = tipo,
+                                newDescription =descripcion,
+                                newPercentage = number,
+                                newQuantity = quantity
+                            ))
+                        }
 
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -418,8 +453,29 @@ fun editType(
                 {
                     Text("Guardar")
                 }
+
+                Spacer(  modifier = Modifier.width(10.dp))
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    IconButton(
+                        onClick = { },
+                        modifier = Modifier
+                            .size(35.dp)
+                            .align(Alignment.CenterEnd)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = "Delete type",
+                            modifier = Modifier.size(35.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
             }
         }
+
+
+    }
 
 }
 
@@ -446,14 +502,13 @@ fun distributionItem(
     ){
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
 
             Text(
                 text = state.graphics[index].type,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Light
             )
 
 
@@ -468,19 +523,19 @@ fun distributionItem(
             )
 
             Text(
-                text = "Cantidad maxima a gastar= ${state.graphics[index].quantity}",
+                text = "Cantidad maxima a gastar= $${state.graphics[index].quantity}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Cantidad gastada= ${state.graphics[index].totalExpense}",
+                text = "Cantidad gastada= $${state.graphics[index].totalExpense}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Progreso = ${currentProgress}",
+                text = "Progreso = ${currentProgress*100} %",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )

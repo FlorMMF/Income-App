@@ -215,6 +215,27 @@ class GraphicViewModel(
                     graphicDao.upsertGraphic(updated)
                 }
             }
+
+            is GraphicsEvent.UpdateType ->{
+                val updated = event.graphics.copy(
+                    type = event.newType,
+                    description = event.newDescription,
+                    percentage = event.newPercentage,
+                    quantity = event.newQuantity
+                )
+                viewModelScope.launch {
+                    graphicDao.upsertGraphic(updated)
+                }
+            }
+
+            is GraphicsEvent.UpdateQuantity -> {
+
+                val updated = event.graphics.copy(quantity = event.newQuantity)
+                viewModelScope.launch {
+                    graphicDao.upsertGraphic(updated)
+                }
+
+            }
         }
     }
 }

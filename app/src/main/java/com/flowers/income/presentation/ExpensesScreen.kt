@@ -50,11 +50,14 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.style.TextAlign
 import com.flowers.income.data.Graphic
 import com.flowers.income.model.GraphicState
 import com.flowers.income.model.GraphicViewModel
 import com.flowers.income.model.GraphicsEvent
 import com.flowers.income.model.IncomeViewModel
+import com.flowers.income.ui.theme.Cafe
+import com.flowers.income.ui.theme.CafeClaro
 
 
 @Composable
@@ -83,7 +86,7 @@ fun ExpensesScreen(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val screens = Screen.entries
-
+    var isValid by remember { mutableStateOf(true) }
     LazyColumn(modifier = modifier
         .fillMaxSize()
         .padding(8.dp),
@@ -91,7 +94,7 @@ fun ExpensesScreen(
     ) {
         item {
 
-            IncorrectPercentage(graphicViewModel)
+            isValid = IncorrectPercentage(graphicViewModel)
         }
 
         item {
@@ -104,7 +107,7 @@ fun ExpensesScreen(
             )
         }
 
-        item{
+        item {
             Text(
                 text = "${String.format("%.2f", total)}",
                 fontSize = 62.sp,
@@ -114,41 +117,63 @@ fun ExpensesScreen(
             )
         }
 
-        item{
+        item {
             HorizontalDivider(thickness = 2.dp)
         }
+        if (isValid) {
+            items(state.expenses.size) { index ->
+                ExpenseItem(
+                    state = state,
+                    index = index,
+                    onEvent = onEvent
+                )
+            }
+        }
 
-        items(state.expenses.size){index ->
-            ExpenseItem(
-                state = state,
-                index = index,
-                onEvent = onEvent
+        if (!isValid) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "El contenido estará disponible cuando se cumplan las condiciones",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = Cafe
+                    )
+                }
+
+            }
+        }
+
+    }
+    if(isValid){
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp)
+        ) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    onEvent(ExpensesEvent.SortExpenses)
+                    navController.navigate(Screen.addExpense.route) {
+                        launchSingleTop = true
+                    }
+                },
+                containerColor = com.flowers.income.ui.theme.RosaOscuro,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+
+                icon = { Icon(Icons.Filled.Edit, "Añadir") },
+                text = { Text(text = "Añadir egreso") },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
             )
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp)
-    ) {
-        ExtendedFloatingActionButton(
-            onClick = {
-                onEvent(ExpensesEvent.SortExpenses)
-                navController.navigate(Screen.addExpense.route) {
-                    launchSingleTop = true
-                }
-            },
-            containerColor = com.flowers.income.ui.theme.RosaOscuro,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-
-            icon = { Icon(Icons.Filled.Edit, "Añadir") },
-            text = { Text(text = "Añadir egreso") },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        )
-    }
 }
 
 

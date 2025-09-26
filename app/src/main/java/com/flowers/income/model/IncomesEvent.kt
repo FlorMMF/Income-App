@@ -33,6 +33,16 @@ sealed interface GraphicsEvent{
 
     data class UpdateTotalExpense(val graphics: Graphic, val newExpense: Double) : GraphicsEvent
 
+    data class UpdateQuantity(val graphics: Graphic, val newQuantity: Double) : GraphicsEvent
+
+    data class UpdateType(
+        val graphics: Graphic,
+        val newType: String,
+        val newDescription: String,
+        val newPercentage: Double,
+        val newQuantity: Double
+    ) : GraphicsEvent
+
     data class SaveGraphic(
         val type: String,
         val percentage: Double,

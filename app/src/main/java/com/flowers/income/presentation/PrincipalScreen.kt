@@ -155,6 +155,8 @@ fun AppNavHost(
                 navController = navController,
                 ViewModel = incomeViewModel,
                 expenseViewModel = expenseViewModel,
+                GraphicState = graphicState,
+                onEventGraphic = ongraphicEvent
             )
         }
         composable(Screen.Expenses.route) {
@@ -195,7 +197,10 @@ fun AppNavHost(
             addIncomeScreen(
                 state = incomeState,
                 onEvent = onincomeEvent,
-                navController = navController
+                navController = navController,
+                graphicState = graphicState,
+                onGraphicsEvent = ongraphicEvent,
+                total = total
             )
         }
 
@@ -203,8 +208,8 @@ fun AppNavHost(
                 editDistributionScreen(
                     state = graphicState,
                     navController = navController,
-                    onEvent = ongraphicEvent
-
+                    onEvent = ongraphicEvent,
+                    total = total
                 )
         }
 
